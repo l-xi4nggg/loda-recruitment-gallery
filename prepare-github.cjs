@@ -1,0 +1,8 @@
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const catalog=vm.runInNewContext(fs.readFileSync('dist/catalog.js','utf8')+';catalog');
+fs.mkdirSync('publish-site/thumbs',{recursive:true});fs.mkdirSync('assets',{recursive:true});
+for(const file of ['index.html','style.css','app.js'])fs.copyFileSync('dist/'+file,'publish-site/'+file);
+const hosted=catalog.map(item=>{const name=path.basename(item.file);fs.copyFileSync('dist/'+item.file,'assets/'+name);fs.copyFileSync('dist/'+item.thumb,'publish-site/'+item.thumb);return {...item,file:'https://raw.githubusercontent.com/l-xi4nggg/loda-recruitment-gallery/main/assets/'+name}});
+fs.writeFileSync('publish-site/catalog.js','const catalog='+JSON.stringify(hosted)+';');
+fs.writeFileSync('publish-site/.nojekyll','');
+console.log('Prepared '+hosted.length+' original images and thumbnails for GitHub.');

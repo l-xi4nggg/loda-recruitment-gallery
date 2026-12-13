@@ -1,0 +1,39 @@
+Add-Type -AssemblyName System.Drawing
+$sources=@(
+ @{Path='D:\LODA\PSD File\Be Agency\招商\ChatGPT 测试';Category='international'},
+ @{Path='D:\LODA\PSD File\Be Agency\招商\同城招商图';Category='local'}
+)
+$target=Join-Path $PSScriptRoot 'dist'
+New-Item -ItemType Directory -Path "$target\images","$target\thumbs" -Force | Out-Null
+$items=@(); $i=0
+$encoder=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+$parameters=New-Object System.Drawing.Imaging.EncoderParameters(1)
+$parameters.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality,85L)
+foreach($entry in $sources){
+ $source=$entry.Path
+Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -match '^\.(png|jpg|jpeg|webp)$' -and $_.FullName.Substring($source.Length+1) -notmatch '(^|\\)psd(\\|$)'} | Sort-Object FullName | ForEach-Object {
+ $file=$_; $relative=$file.FullName.Substring($source.Length+1); $parts=$relative.Split('\'); $folder=$parts[0]
+ if($parts -contains 'Style Preview'){return}
+ $province=$file.BaseName -replace '^LODA-','' -replace '-\d+-of-\d+$',''
+ if($file.BaseName -notlike 'LODA-*'){$province='Style Preview'}
+ if($entry.Category -eq 'local'){
+  $folder=if($parts.Length -gt 1){($parts[0..($parts.Length-2)] -join ' / ')}elseif($file.BaseName -like 'LODA-*'){'第一版-基础款'}else{'预览汇总'}
+  $province=if($file.BaseName -match '^LODA-PP-'){'Phnom-Penh'}else{'Style Preview'}
+ }
+ # Exclude contact sheets, comparison boards and preview-only materials.
+ if($province -eq 'Style Preview'){return}
+ $hash=[Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($entry.Category+'/'+$relative))
+ $id=([Convert]::ToHexString($hash)).Substring(0,20).ToLower(); $ext=$file.Extension.ToLower()
+ Copy-Item -LiteralPath $file.FullName -Destination "$target\images\$id$ext"
+ $image=[System.Drawing.Image]::FromFile($file.FullName)
+ $width=[Math]::Min(480,$image.Width); $height=[int]($image.Height*$width/$image.Width)
+ $thumb=New-Object System.Drawing.Bitmap($width,$height)
+ $graphics=[System.Drawing.Graphics]::FromImage($thumb); $graphics.InterpolationMode='HighQualityBicubic'
+ $graphics.DrawImage($image,0,0,$width,$height); $thumb.Save("$target\thumbs\$id.jpg",$encoder,$parameters)
+ $items += [ordered]@{id=$id;category=$entry.Category;folder=$folder;province=$province;name=$file.BaseName;file="images/$id$ext";thumb="thumbs/$id.jpg";bytes=$file.Length;width=$image.Width;height=$image.Height}
+ $graphics.Dispose();$thumb.Dispose();$image.Dispose();$i++
+}
+}
+$json=ConvertTo-Json -InputObject @($items) -Depth 4 -Compress
+[IO.File]::WriteAllText("$target\catalog.js", "const catalog=$json;",[Text.UTF8Encoding]::new($false))
+Write-Output "Imported $i images. PSD excluded."

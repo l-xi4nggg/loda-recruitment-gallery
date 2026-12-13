@@ -1,0 +1,10 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const nodes=new Map();class Element{constructor(){this.value='';this.children=[];this.classList={add(){},toggle(){},contains(){return false}}}append(...children){this.children.push(...children)}replaceChildren(...children){this.children=children}setAttribute(){}add(child){this.children.push(child)}showModal(){this.open=true}close(){this.open=false}}
+const document={addEventListener(){},getElementById(id){if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id)},createElement(){return new Element()},documentElement:{},body:new Element()};
+const context=vm.createContext({document,localStorage:{getItem(){return null},setItem(){}},Option:function(label,value){this.text=label;this.value=value},location:{href:'https://example.com',search:''},URL,URLSearchParams,setTimeout,clearTimeout,navigator:{}});
+vm.runInContext(fs.readFileSync('dist/catalog.js','utf8')+'\n'+fs.readFileSync('dist/app.js','utf8'),context);
+const catalog=vm.runInContext('catalog',context);for(const x of catalog){assert(fs.existsSync('dist/'+x.file));assert(fs.existsSync('dist/'+x.thumb));assert(!/\.psd$/i.test(x.file))}
+document.getElementById('categories').children[1].onclick();assert(vm.runInContext('filtered.every(x=>x.category==="local")',context));
+document.getElementById('province').value='Phnom-Penh';document.getElementById('province').onchange();assert(vm.runInContext('folder==="" && filtered.every(x=>x.category==="local"&&x.province==="Phnom-Penh")',context));assert.equal(document.getElementById('grid').children.length,vm.runInContext('filtered.length',context));
+document.getElementById('categories').children[0].onclick();assert(vm.runInContext('filtered.every(x=>x.category==="international")',context));
+console.log(JSON.stringify({total:catalog.length,international:catalog.filter(x=>x.category==='international').length,local:catalog.filter(x=>x.category==='local').length,checks:'category isolation, province all styles, assets, PSD exclusion passed'}));

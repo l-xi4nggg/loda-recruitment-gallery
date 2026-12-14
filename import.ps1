@@ -1,3 +1,4 @@
+param([switch]$LocalOnly)
 Add-Type -AssemblyName System.Drawing
 $sources=@(
  @{Path='D:\LODA\PSD File\Be Agency\招商\ChatGPT 测试';Category='international'},
@@ -7,15 +8,18 @@ $target=Join-Path $PSScriptRoot 'dist'
 New-Item -ItemType Directory -Path "$target\images","$target\thumbs" -Force | Out-Null
 $items=@(); $i=0
 $previous=@{}
+$oldItems=@()
 if(Test-Path "$target\catalog.js"){
  $oldJson=[IO.File]::ReadAllText("$target\catalog.js") -replace '^const catalog=','' -replace ';\s*$',''
- foreach($old in (ConvertFrom-Json $oldJson)){$previous[$old.id]=$old}
+ $oldItems=@(ConvertFrom-Json $oldJson)
+ foreach($old in $oldItems){$previous[$old.id]=$old}
 }
 $added=0;$updated=0
 $encoder=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
 $parameters=New-Object System.Drawing.Imaging.EncoderParameters(1)
 $parameters.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality,85L)
 foreach($entry in $sources){
+ if($LocalOnly -and $entry.Category -ne 'local'){$items+=@($oldItems | Where-Object category -eq $entry.Category);$i=$items.Count;continue}
  $source=$entry.Path
 Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -match '^\.(png|jpg|jpeg|webp)$' -and $_.FullName.Substring($source.Length+1) -notmatch '(^|\\)psd(\\|$)'} | Sort-Object FullName | ForEach-Object {
  $file=$_; $relative=$file.FullName.Substring($source.Length+1); $parts=$relative.Split('\'); $folder=$parts[0]
@@ -33,7 +37,10 @@ Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -
  $cached=$previous[$id];$original="$target\images\$id$ext";$thumbnail="$target\thumbs\$id.jpg"
  if($cached -and (Test-Path -LiteralPath $original) -and (Test-Path -LiteralPath $thumbnail)){
   $saved=Get-Item -LiteralPath $original
-  if($saved.Length -eq $file.Length -and $saved.LastWriteTimeUtc -eq $file.LastWriteTimeUtc){$items+=$cached;$i++;return}
+  $same=$saved.Length -eq $file.Length
+  if($same -and $LocalOnly){$same=(Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash}
+  elseif($same){$same=$saved.LastWriteTimeUtc -eq $file.LastWriteTimeUtc}
+  if($same){$items+=$cached;$i++;return}
  }
  if($cached){$updated++}else{$added++}
  Copy-Item -LiteralPath $file.FullName -Destination "$target\images\$id$ext"
@@ -42,7 +49,8 @@ Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -
  $thumb=New-Object System.Drawing.Bitmap($width,$height)
  $graphics=[System.Drawing.Graphics]::FromImage($thumb); $graphics.InterpolationMode='HighQualityBicubic'
  $graphics.DrawImage($image,0,0,$width,$height); $thumb.Save("$target\thumbs\$id.jpg",$encoder,$parameters)
- $items += [ordered]@{id=$id;category=$entry.Category;folder=$folder;province=$province;name=$file.BaseName;file="images/$id$ext";thumb="thumbs/$id.jpg";bytes=$file.Length;width=$image.Width;height=$image.Height}
+ $revision=(Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash.Substring(0,20).ToLower()
+ $items += [ordered]@{id=$id;category=$entry.Category;folder=$folder;province=$province;name=$file.BaseName;file="images/$id$ext";thumb="thumbs/$id.jpg";bytes=$file.Length;width=$image.Width;height=$image.Height;revision=$revision}
  $graphics.Dispose();$thumb.Dispose();$image.Dispose();$i++
 }
 }

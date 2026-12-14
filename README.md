@@ -13,6 +13,8 @@ GitHub Pages 发布 `publish-site/`，缩略图用于快速浏览；原图保存
 
 使用 PowerShell 7 运行 `./import.ps1` 扫描两个来源目录，随后运行 `node check-gallery.cjs` 和 `node prepare-github.cjs`。原图保留原始 PNG/JPG 格式。
 
+仅更新同城时运行 `./import.ps1 -LocalOnly` 和 `node prepare-github.cjs local`。同城文件按 SHA256 校验；修改后的原图及缩略图使用内容版本标识刷新缓存，保留原有分享 ID。国际招商数据保持原样。
+
 来源：
 
 - D:/LODA/PSD File/Be Agency/招商/ChatGPT 测试

@@ -18,6 +18,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: publish-site
       - name: Check gallery source
         run: node --check publish-site/app.js
       - uses: actions/configure-pages@v5

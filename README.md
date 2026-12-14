@@ -2,9 +2,9 @@
 
 在线网址：https://l-xi4nggg.github.io/loda-recruitment-gallery/
 
-- 国际招商 1,412 张，同城招商 59 张，共 1,471 张。
+- 国际招商 2,425 张，同城招商 357 张，共 2,782 张。
 - 两个大类内按源文件夹分小类，也可按省份查看全部风格。
-- 搜索、大图预览、原图下载、链接分享、中文/高棉语、深浅模式。
+- 搜索、大图预览、原图下载、链接分享、高棉语/中文/英文（默认高棉语）、深浅模式。
 - 排除 PSD、Excel、Style Preview 和预览拼版。原始来源文件不作修改。
 
 GitHub Pages 发布 `publish-site/`，缩略图用于快速浏览；原图保存在仓库 `assets/`，通过 GitHub 原图地址访问。GitHub Actions 自动部署。

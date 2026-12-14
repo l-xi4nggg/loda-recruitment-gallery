@@ -6,6 +6,12 @@ $sources=@(
 $target=Join-Path $PSScriptRoot 'dist'
 New-Item -ItemType Directory -Path "$target\images","$target\thumbs" -Force | Out-Null
 $items=@(); $i=0
+$previous=@{}
+if(Test-Path "$target\catalog.js"){
+ $oldJson=[IO.File]::ReadAllText("$target\catalog.js") -replace '^const catalog=','' -replace ';\s*$',''
+ foreach($old in (ConvertFrom-Json $oldJson)){$previous[$old.id]=$old}
+}
+$added=0;$updated=0
 $encoder=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
 $parameters=New-Object System.Drawing.Imaging.EncoderParameters(1)
 $parameters.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality,85L)
@@ -24,6 +30,12 @@ Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -
  if($province -eq 'Style Preview'){return}
  $hash=[Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($entry.Category+'/'+$relative))
  $id=([Convert]::ToHexString($hash)).Substring(0,20).ToLower(); $ext=$file.Extension.ToLower()
+ $cached=$previous[$id];$original="$target\images\$id$ext";$thumbnail="$target\thumbs\$id.jpg"
+ if($cached -and (Test-Path -LiteralPath $original) -and (Test-Path -LiteralPath $thumbnail)){
+  $saved=Get-Item -LiteralPath $original
+  if($saved.Length -eq $file.Length -and $saved.LastWriteTimeUtc -eq $file.LastWriteTimeUtc){$items+=$cached;$i++;return}
+ }
+ if($cached){$updated++}else{$added++}
  Copy-Item -LiteralPath $file.FullName -Destination "$target\images\$id$ext"
  $image=[System.Drawing.Image]::FromFile($file.FullName)
  $width=[Math]::Min(480,$image.Width); $height=[int]($image.Height*$width/$image.Width)
@@ -37,3 +49,4 @@ Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -
 $json=ConvertTo-Json -InputObject @($items) -Depth 4 -Compress
 [IO.File]::WriteAllText("$target\catalog.js", "const catalog=$json;",[Text.UTF8Encoding]::new($false))
 Write-Output "Imported $i images. PSD excluded."
+Write-Output "Added $added; updated $updated."

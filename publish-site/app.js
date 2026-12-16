@@ -24,3 +24,9 @@ if(typeof window!=='undefined'){
  $('backTop').onclick=()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  updateBackTop();
 }
+if(typeof window!=='undefined'){
+ const freezeBars=()=>{for(const [selector,key] of [['header','--header-height'],['#categories','--category-height'],['footer','--footer-height']]){const element=document.querySelector(selector);if(element)document.documentElement.style.setProperty(key,element.getBoundingClientRect().height+'px');}};
+ freezeBars();
+ if(typeof ResizeObserver!=='undefined'){const barsObserver=new ResizeObserver(freezeBars);for(const selector of ['header','#categories','footer']){const element=document.querySelector(selector);if(element)barsObserver.observe(element);}}
+ window.addEventListener('resize',freezeBars,{passive:true});
+}

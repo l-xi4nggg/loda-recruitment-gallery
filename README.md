@@ -2,7 +2,7 @@
 
 在线网址：https://l-xi4nggg.github.io/loda-recruitment-gallery/
 
-- 外省招商 2,473 张，同城招商 357 张，共 2,830 张。
+- 外省招商 48 张，同城招商 357 张，共 405 张。
 - 两个大类内按源文件夹分小类，也可按省份查看全部风格。
 - 搜索、大图预览、原图下载、链接分享、高棉语/中文/英文（默认高棉语）、深浅模式。
 - 排除 PSD、Excel、Style Preview 和预览拼版。原始来源文件不作修改。
@@ -23,3 +23,5 @@ GitHub Pages 发布 `publish-site/`，缩略图用于快速浏览；原图保存
 2026-12-13：GitHub Pages 部署成功，构建与发布步骤全部通过。分类隔离、省份全风格展示、图片路径和 PSD 排除检查通过。
 
 外省招商更新：使用 PowerShell 7 运行 ./import.ps1 -InternationalOnly，来源为上述 E 盘目录。同城招商继续保留当前导入数据。
+
+旧版外省招商 2,425 张已从当前图库及发布原图中删除。retired-provincial-folders.json 记录停用文件夹，防止后续扫描重新导入。源素材盘未修改。

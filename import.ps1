@@ -5,6 +5,7 @@ $sources=@(
  @{Path='D:\LODA\PSD File\Be Agency\招商\同城招商图';Category='local'}
 )
 $target=Join-Path $PSScriptRoot 'dist'
+$retiredFolders=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'retired-provincial-folders.json') -Raw | ConvertFrom-Json)
 New-Item -ItemType Directory -Path "$target\images","$target\thumbs" -Force | Out-Null
 $items=@(); $i=0
 $previous=@{}
@@ -24,6 +25,7 @@ foreach($entry in $sources){
  $source=$entry.Path
 Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -match '^\.(png|jpg|jpeg|webp)$' -and $_.FullName.Substring($source.Length+1) -notmatch '(^|\\)psd(\\|$)'} | Sort-Object FullName | ForEach-Object {
  $file=$_; $relative=$file.FullName.Substring($source.Length+1); $parts=$relative.Split('\'); $folder=$parts[0]
+ if($entry.Category -eq 'international' -and $retiredFolders -contains $folder){return}
  if($parts -contains 'Style Preview'){return}
  $province=$file.BaseName -replace '^LODA-','' -replace '-\d+-of-\d+$','' -replace '-\d+$',''
  if($file.BaseName -notlike 'LODA-*'){$province='Style Preview'}

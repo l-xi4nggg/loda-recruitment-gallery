@@ -1,7 +1,7 @@
-param([switch]$LocalOnly)
+param([switch]$LocalOnly,[switch]$InternationalOnly)
 Add-Type -AssemblyName System.Drawing
 $sources=@(
- @{Path='D:\LODA\PSD File\Be Agency\招商\ChatGPT 测试';Category='international'},
+ @{Path='E:\ChatGPT(Work)\图片素材\Facebook\Exp\外省招商';Category='international'},
  @{Path='D:\LODA\PSD File\Be Agency\招商\同城招商图';Category='local'}
 )
 $target=Join-Path $PSScriptRoot 'dist'
@@ -19,12 +19,13 @@ $encoder=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Obj
 $parameters=New-Object System.Drawing.Imaging.EncoderParameters(1)
 $parameters.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality,85L)
 foreach($entry in $sources){
- if($LocalOnly -and $entry.Category -ne 'local'){$items+=@($oldItems | Where-Object category -eq $entry.Category);$i=$items.Count;continue}
+ if(($LocalOnly -and $entry.Category -ne 'local') -or ($InternationalOnly -and $entry.Category -ne 'international')){$items+=@($oldItems | Where-Object category -eq $entry.Category);$i=$items.Count;continue}
+ if(!(Test-Path -LiteralPath $entry.Path)){throw "Source directory unavailable: $($entry.Path)"}
  $source=$entry.Path
 Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -match '^\.(png|jpg|jpeg|webp)$' -and $_.FullName.Substring($source.Length+1) -notmatch '(^|\\)psd(\\|$)'} | Sort-Object FullName | ForEach-Object {
  $file=$_; $relative=$file.FullName.Substring($source.Length+1); $parts=$relative.Split('\'); $folder=$parts[0]
  if($parts -contains 'Style Preview'){return}
- $province=$file.BaseName -replace '^LODA-','' -replace '-\d+-of-\d+$',''
+ $province=$file.BaseName -replace '^LODA-','' -replace '-\d+-of-\d+$','' -replace '-\d+$',''
  if($file.BaseName -notlike 'LODA-*'){$province='Style Preview'}
  if($entry.Category -eq 'local'){
   $folder=if($parts.Length -gt 1){($parts[0..($parts.Length-2)] -join ' / ')}elseif($file.BaseName -like 'LODA-*'){'第一版-基础款'}else{'预览汇总'}
@@ -38,7 +39,7 @@ Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -
  if($cached -and (Test-Path -LiteralPath $original) -and (Test-Path -LiteralPath $thumbnail)){
   $saved=Get-Item -LiteralPath $original
   $same=$saved.Length -eq $file.Length
-  if($same -and $LocalOnly){$same=(Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash}
+  if($same -and ($LocalOnly -or $InternationalOnly)){$same=(Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash}
   elseif($same){$same=$saved.LastWriteTimeUtc -eq $file.LastWriteTimeUtc}
   if($same){$items+=$cached;$i++;return}
  }

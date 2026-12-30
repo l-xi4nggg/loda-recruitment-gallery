@@ -27,8 +27,10 @@ Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -
  $file=$_; $relative=$file.FullName.Substring($source.Length+1); $parts=$relative.Split('\'); $folder=$parts[0]
  if($entry.Category -eq 'international' -and $retiredFolders -contains $folder){return}
  if($parts -contains 'Style Preview'){return}
+ if(@($parts | Where-Object {$_ -match '测试|试做|(?i)^test(?:[\s._-]|$)'}).Count){return}
  $province=$file.BaseName -replace '^LODA-','' -replace '-\d+-of-\d+$','' -replace '-\d+$',''
  if($file.BaseName -notlike 'LODA-*'){$province='Style Preview'}
+ if($entry.Category -eq 'international' -and $file.BaseName -match '磅士卑'){$province='Kampong-Speu'}
  if($entry.Category -eq 'local'){
   $folder=if($parts.Length -gt 1){($parts[0..($parts.Length-2)] -join ' / ')}elseif($file.BaseName -like 'LODA-*'){'第一版-基础款'}else{'预览汇总'}
   $province=if($file.BaseName -match '^LODA-PP-'){'Phnom-Penh'}else{'Style Preview'}

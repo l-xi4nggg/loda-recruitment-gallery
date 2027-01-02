@@ -2,7 +2,7 @@ param([switch]$LocalOnly,[switch]$InternationalOnly)
 Add-Type -AssemblyName System.Drawing
 $sources=@(
  @{Path='E:\ChatGPT(Work)\图片素材\Facebook\Exp\外省招商';Category='international'},
- @{Path='D:\LODA\PSD File\Be Agency\招商\同城招商图';Category='local'}
+ @{Path='E:\ChatGPT(Work)\图片素材\Facebook\Exp\本土招商\金边招商-三组15款';Category='local'}
 )
 $target=Join-Path $PSScriptRoot 'dist'
 $retiredFolders=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'retired-provincial-folders.json') -Raw | ConvertFrom-Json)
@@ -32,8 +32,10 @@ Get-ChildItem -LiteralPath $source -Recurse -File | Where-Object {$_.Extension -
  if($file.BaseName -notlike 'LODA-*'){$province='Style Preview'}
  if($entry.Category -eq 'international' -and $file.BaseName -match '磅士卑'){$province='Kampong-Speu'}
  if($entry.Category -eq 'local'){
-  $folder=if($parts.Length -gt 1){($parts[0..($parts.Length-2)] -join ' / ')}elseif($file.BaseName -like 'LODA-*'){'第一版-基础款'}else{'预览汇总'}
-  $province=if($file.BaseName -match '^LODA-PP-'){'Phnom-Penh'}else{'Style Preview'}
+  if($parts.Length -ne 2 -or $parts[0] -notin @('A-精简卖点','B-金边14区','C-联合版') -or $file.Extension -ne '.png'){return}
+  $folder=$parts[0];$province='Phnom-Penh'
+  $checkImage=[System.Drawing.Image]::FromFile($file.FullName)
+  try{if($checkImage.Width -ne 1080 -or $checkImage.Height -ne 1350){throw "Local poster must be 1080x1350: $($file.FullName)"}}finally{$checkImage.Dispose()}
  }
  # Exclude contact sheets, comparison boards and preview-only materials.
  if($province -eq 'Style Preview'){return}
